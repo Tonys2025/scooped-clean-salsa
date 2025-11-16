@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Scooped Clean Salsa</title>
+<style>
+body {font-family:Arial,sans-serif;margin:0;color:#111;}
+header {text-align:center;padding:40px 20px;background:#fff3e6;}
+header img{width:150px;}
+header h1{margin:10px 0 5px;font-size:2rem;}
+header p{margin:0;color:#555;font-size:1.1rem;}
+.container{max-width:1200px;margin:0 auto;padding:20px;}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px;}
+.card{border:1px solid #e6e6e6;border-radius:12px;overflow:hidden;box-shadow:0 2px 6px rgba(0,0,0,0.1);background:#fff;display:flex;flex-direction:column;}
+.card img{width:100%;height:200px;object-fit:cover;}
+.card-content{padding:16px;flex-grow:1;display:flex;flex-direction:column;}
+.card-content h3{margin:0 0 8px;font-size:1.25rem;}
+.card-content p{flex-grow:1;color:#555;font-size:0.95rem;margin-bottom:8px;}
+.price{font-weight:bold;margin-bottom:10px;font-size:1.1rem;}
+.btn{display:inline-block;padding:10px 14px;background:#ff6600;color:#fff;text-decoration:none;text-align:center;border-radius:8px;cursor:pointer;}
+footer{text-align:center;padding:28px 10px;color:#777;background:#f9f9f9;}
+</style>
+</head>
+<body>
+<header>
+<img src="logo.png" alt="Scooped Clean Salsa Logo">
+<h1>Scooped Clean Salsa</h1>
+<p>Fresh. Bold. Clean.</p>
+<a href="#products" class="btn">Shop Now</a>
+</header>
+
+<main class="container" id="products">
+<h2 style="text-align:center; margin-bottom:20px;">Our Salsas</h2>
+<div class="grid"></div>
+</main>
+
+<footer>
+&copy; <span id="year"></span> Scooped Clean Salsa | All rights reserved
+</footer>
+
+<script>
+// Product list
+const PRODUCTS = [
+  {id:'pineapple_habanero',name:'Pineapple Habanero Salsa',size:'12 oz',description:'Sweet pineapple meets fiery habanero for a tropical kick. Perfect for tacos, grilled chicken, or dipping.',price:'$8.99',img:'pineapple_habanero.jpg'},
+  {id:'mango_jalapeno',name:'Mango Jalapeño Salsa',size:'12 oz',description:'Ripe mango with fresh jalapeño for a sweet-and-spicy flavor. Ideal for chips, seafood, or as a marinade.',price:'$8.49',img:'mango_jalapeno.jpg'},
+  {id:'classic_tomato',name:'Classic Tomato Salsa',size:'16 oz',description:'Traditional salsa with vine-ripened tomatoes, onions, and cilantro. Smooth, fresh, and perfect for everyday snacking.',price:'$6.99',img:'classic_tomato.jpg'},
+  {id:'roasted_red_pepper',name:'Roasted Red Pepper Salsa',size:'12 oz',description:'Smoky roasted red peppers blended with tomatoes and spices. Great on sandwiches, pasta, or grilled veggies.',price:'$8.29',img:'roasted_red_pepper.jpg'},
+  {id:'corn_black_bean',name:'Corn & Black Bean Salsa',size:'14 oz',description:'Chunky mix of sweet corn, black beans, and peppers in a tangy tomato base. Perfect for salads or nachos.',price:'$7.99',img:'corn_black_bean.jpg'},
+  {id:'peach_habanero',name:'Peach Habanero Salsa',size:'12 oz',description:'Sweet peaches with fiery habanero for a bold flavor that pairs well with grilled meats and cheese platters.',price:'$9.29',img:'peach_habanero.jpg'},
+  {id:'chipotle_tomato',name:'Chipotle Tomato Salsa',size:'16 oz',description:'Smoky chipotle peppers blended with tomatoes and spices. Adds depth and heat to tacos, chili, or eggs.',price:'$7.49',img:'chipotle_tomato.jpg'}
+];
+
+// Render products
+const grid = document.querySelector('.grid');
+PRODUCTS.forEach(p=>{
+  const card = document.createElement('div'); card.className='card';
+  card.innerHTML=`
+    <img src="${p.img}" alt="${p.name}">
+    <div class="card-content">
+      <h3>${p.name} (${p.size})</h3>
+      <p>${p.description}</p>
+      <div class="price">${p.price}</div>
+      <div style="display:flex;gap:6px;">
+        <button class="btn" onclick="checkout('${p.id}','stripe')">Stripe</button>
+        <button class="btn" onclick="checkout('${p.id}','paypal')">PayPal</button>
+        <button class="btn" onclick="checkout('${p.id}','square')">Square</button>
+      </div>
+    </div>
+  `;
+  grid.appendChild(card);
+});
+
+document.getElementById('year').textContent = new Date().getFullYear();
+
+// Checkout function
+async function checkout(productId, processor){
+  try{
+    const res = await fetch('/.netlify/functions/create-checkout-session',{ 
+      method:'POST', 
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({productId,processor})
+    });
+    const data = await res.json();
+    if(data.checkoutUrl) window.location = data.checkoutUrl;
+    else if(data.sessionId && processor==='stripe'){
+      const stripe = Stripe(data.publishableKey);
+      await stripe.redirectToCheckout({sessionId:data.sessionId});
+    } else alert('Checkout not available');
+  }catch(e){console.error(e);alert('Checkout failed');}
+}
+</script>
+<script src="https://js.stripe.com/v3/"></script>
+</body>
+</html>
